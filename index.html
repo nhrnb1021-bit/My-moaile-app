@@ -1,0 +1,673 @@
+import { useState, useRef, useEffect } from "react";
+
+// ─── iOS風スタイル定数 ───────────────────────────────────────────
+const C = {
+  bg: "#F2F2F7", card: "#FFFFFF", text: "#1C1C1E", text2: "#8E8E93",
+  text3: "#C7C7CC", blue: "#007AFF", green: "#34C759", red: "#FF3B30",
+  orange: "#FF9500", purple: "#AF52DE", pink: "#FF2D55", yellow: "#FFCC00",
+  sep: "rgba(60,60,67,0.12)", fill: "rgba(120,120,128,0.12)",
+  font: "-apple-system,BlinkMacSystemFont,'Hiragino Sans','Hiragino Kaku Gothic ProN',sans-serif",
+};
+const shadow = "0 1px 4px rgba(0,0,0,0.08)";
+const r14 = { borderRadius: 14 };
+const r10 = { borderRadius: 10 };
+
+// ─── 既存データ ──────────────────────────────────────────────────
+const INITIAL_BOARDS = [
+  {id:1,season:"18-19",brand:"SALOMON",model:"ビレイン",length:1540,effectiveEdge:null,contact:null,waist:null,sidecut:null,stance:null,setback:null,noseW:null,tailW:null,noseFlex:5,waistFlex:5,tailFlex:5,torsion:5,handling:null,flex:null,base:null,score:4,comment:"普通",type:"own"},
+  {id:2,season:"18-19",brand:"BC Stream",model:"H",length:1580,effectiveEdge:null,contact:null,waist:null,sidecut:null,stance:null,setback:null,noseW:null,tailW:null,noseFlex:7,waistFlex:5,tailFlex:6,torsion:6,handling:null,flex:null,base:null,score:4,comment:"びみょ",type:"own"},
+  {id:3,season:"18-19",brand:"ゼロワン",model:"x fly",length:1500,effectiveEdge:null,contact:null,waist:null,sidecut:null,stance:null,setback:null,noseW:null,tailW:null,noseFlex:2,waistFlex:2,tailFlex:2,torsion:2,handling:null,flex:null,base:null,score:6,comment:"軽くていい",type:"own"},
+  {id:6,season:"18-19",brand:"BURTON",model:"カスタム",length:1550,effectiveEdge:null,contact:null,waist:null,sidecut:null,stance:null,setback:null,noseW:null,tailW:null,noseFlex:6,waistFlex:7,tailFlex:7,torsion:7,handling:null,flex:null,base:null,score:6,comment:"固め、おもめ、ゲレンデで人がいる中で取り回せなかった",type:"own"},
+  {id:7,season:"18-19",brand:"SCOOTER",model:"G-7",length:1530,effectiveEdge:null,contact:null,waist:null,sidecut:null,stance:null,setback:null,noseW:null,tailW:null,noseFlex:3,waistFlex:2,tailFlex:3,torsion:2,handling:null,flex:null,base:null,score:6,comment:"良き",type:"own"},
+  {id:9,season:"18-19",brand:"SCOOTER",model:"スラスター",length:1540,effectiveEdge:1200,contact:1160,waist:248,sidecut:"8.65",stance:null,setback:10,noseW:289.5,tailW:286.5,noseFlex:6,waistFlex:5,tailFlex:5,torsion:5,handling:null,flex:null,base:null,score:4,comment:"面白みがない、変にかかる",type:"own"},
+  {id:10,season:"19-20",brand:"オガサカ",model:"スプラウト",length:1590,effectiveEdge:1250,contact:1130,waist:260,sidecut:"9.1",stance:null,setback:40,noseW:311,tailW:291,noseFlex:7,waistFlex:6,tailFlex:6,torsion:5,handling:null,flex:null,base:null,score:7,comment:"低速でやることがないが、はるゆきでも良かった",type:"own"},
+  {id:11,season:"19-20",brand:"BC Stream",model:"s",length:1530,effectiveEdge:null,contact:null,waist:null,sidecut:null,stance:null,setback:null,noseW:null,tailW:null,noseFlex:4,waistFlex:4,tailFlex:4,torsion:3,handling:null,flex:null,base:null,score:4,comment:"トーション感は強く、マニュアルだね",type:"own"},
+  {id:12,season:"19-20",brand:"YONEX",model:"GLIDE",length:1570,effectiveEdge:1175,contact:1130,waist:248,sidecut:"7.5",stance:null,setback:20,noseW:300,tailW:279,noseFlex:4,waistFlex:4,tailFlex:4,torsion:4,handling:null,flex:null,base:null,score:4,comment:"カーブはするがペラペラに感じる",type:"own"},
+  {id:13,season:"20-21",brand:"FOSSIL",model:"ナチュラル",length:1570,effectiveEdge:1235,contact:1160,waist:245,sidecut:"8.4/8.17",stance:null,setback:15,noseW:290,tailW:288,noseFlex:5,waistFlex:6,tailFlex:5,torsion:5,handling:null,flex:null,base:null,score:6,comment:"",type:"own"},
+  {id:14,season:"20-21",brand:"SCOOTER",model:"マックス",length:1560,effectiveEdge:1150,contact:1100,waist:258,sidecut:"7.86複合",stance:null,setback:null,noseW:302,tailW:296,noseFlex:5,waistFlex:5,tailFlex:5,torsion:6,handling:null,flex:null,base:null,score:4,comment:"",type:"own"},
+  {id:16,season:"20-21",brand:"オガサカ",model:"ct-s",length:1560,effectiveEdge:1240,contact:1200,waist:247,sidecut:"8.7/8.4/8.7",stance:null,setback:18,noseW:290,tailW:290,noseFlex:6,waistFlex:5,tailFlex:6,torsion:6,handling:null,flex:null,base:null,score:5,comment:"",type:"own"},
+  {id:17,season:"21-22",brand:"RIDE",model:"スーパーピグ",length:1480,effectiveEdge:1095,contact:null,waist:260,sidecut:"5.1/6.4",stance:null,setback:0,noseW:311,tailW:301,noseFlex:5,waistFlex:5,tailFlex:5,torsion:5,handling:null,flex:null,base:null,score:7,comment:"",type:"own"},
+  {id:18,season:"21-22",brand:"BC Stream",model:"DR",length:1620,effectiveEdge:1220,contact:1160,waist:260,sidecut:"9/8.3/8.4/9/9.6",stance:null,setback:50,noseW:309,tailW:294,noseFlex:5,waistFlex:4,tailFlex:5,torsion:4,handling:null,flex:null,base:null,score:6,comment:"",type:"own"},
+  {id:19,season:"21-22",brand:"ゲンテン",model:"XY",length:1570,effectiveEdge:null,contact:null,waist:null,sidecut:null,stance:null,setback:null,noseW:null,tailW:null,noseFlex:7,waistFlex:7,tailFlex:7,torsion:7,handling:null,flex:null,base:null,score:5,comment:"前振りのせいかも。落としちゃうorパワーでまげる",type:"own"},
+  {id:21,season:"22-23",brand:"ゲンテン",model:"マンタレイ",length:1540,effectiveEdge:1180,contact:950,waist:258,sidecut:"7.15",stance:54,setback:70,noseW:312,tailW:290,noseFlex:6,waistFlex:6,tailFlex:6,torsion:6,handling:null,flex:null,base:null,score:6,comment:"",type:"own"},
+  {id:22,season:"22-23",brand:"ジョーンズ",model:"マウンテンツイン",length:1540,effectiveEdge:1186,contact:1086,waist:251,sidecut:"7.6",stance:56,setback:null,noseW:292,tailW:292,noseFlex:4,waistFlex:4,tailFlex:4,torsion:4,handling:null,flex:null,base:null,score:7,comment:"",type:"own"},
+  {id:23,season:"23-24",brand:"ローム",model:"ラビーンセレクト",length:1580,effectiveEdge:1218,contact:1148,waist:258,sidecut:"7.6",stance:56,setback:15,noseW:null,tailW:null,noseFlex:5,waistFlex:6,tailFlex:7,torsion:5,handling:null,flex:null,base:null,score:9,comment:"",type:"own"},
+  {id:24,season:"23-24",brand:"ナイデッカー",model:"mellow",length:1550,effectiveEdge:1190,contact:1030,waist:265,sidecut:"7.8",stance:54,setback:30,noseW:302,tailW:296,noseFlex:5,waistFlex:6,tailFlex:6,torsion:6,handling:null,flex:null,base:null,score:7,comment:"カーブは切れる、むしろ曲がりすぎるぐらい、サーフっぽくも出来る",type:"own"},
+  {id:25,season:"23-24",brand:"neverSummer",model:"シンセシス",length:1520,effectiveEdge:1176,contact:null,waist:252,sidecut:"7.24",stance:56,setback:0,noseW:300,tailW:300,noseFlex:4,waistFlex:6,tailFlex:4,torsion:6,handling:null,flex:null,base:null,score:6,comment:"戸倉で柔らかい雪で使った時は抜群に良かった。強めのダブキャンを試したが、カーブが気持ちくない",type:"own"},
+  {id:26,season:"23-24",brand:"ローム",model:"カタナ",length:null,effectiveEdge:null,contact:null,waist:null,sidecut:null,stance:null,setback:null,noseW:null,tailW:null,noseFlex:null,waistFlex:null,tailFlex:null,torsion:null,handling:null,flex:null,base:null,score:9,comment:"文句なし",type:"binding"},
+  {id:27,season:"23-24",brand:"ローム",model:"ヴァイス",length:null,effectiveEdge:null,contact:null,waist:null,sidecut:null,stance:null,setback:null,noseW:null,tailW:null,noseFlex:null,waistFlex:null,tailFlex:null,torsion:null,handling:null,flex:null,base:null,score:6,comment:"セレクトにつけるには柔らかかった",type:"binding"},
+  {id:28,season:"24-25",brand:"TJ Brand",model:"draft FTC",length:1560,effectiveEdge:1060,contact:910,waist:262,sidecut:"6.2",stance:54,setback:50,noseW:315,tailW:295,noseFlex:4,waistFlex:4,tailFlex:5,torsion:4,handling:null,flex:null,base:"フラット",score:8,comment:"フラットの板ゆえの安定感のなさ、掛かりの弱ささえ目をつぶればパウダー時は取り回ししやすく良き",type:"own"},
+  {id:29,season:"24-25",brand:"キャピタ",model:"DOA",length:1540,effectiveEdge:1222,contact:null,waist:250,sidecut:"7.9",stance:56,setback:0,noseW:295,tailW:295,noseFlex:5,waistFlex:6,tailFlex:5,torsion:6,handling:null,flex:6,base:null,score:5,comment:"フリースタイルボード。もしくはリゾートという括りの板が好きではないことがわかった",type:"own"},
+  {id:30,season:"24-25",brand:"リブテック",model:"オルカ",length:1530,effectiveEdge:1100,contact:null,waist:267,sidecut:"7",stance:54,setback:60,noseW:316,tailW:305,noseFlex:5,waistFlex:5,tailFlex:5,torsion:6,handling:null,flex:null,base:null,score:7,comment:"前と型が変わってセットバックが入ったからか、乗り味がすごい良くなった",type:"own"},
+  {id:31,season:"24-25",brand:"SIMS",model:"aurum",length:1530,effectiveEdge:1150,contact:null,waist:254,sidecut:"11.5/7.5/11.5",stance:56,setback:0,noseW:294,tailW:294,noseFlex:4,waistFlex:4,tailFlex:4,torsion:4,handling:null,flex:null,base:null,score:null,comment:"",type:"own"},
+  {id:32,season:"24-25",brand:"キャピタ",model:"kazu",length:1540,effectiveEdge:1200,contact:1130,waist:253,sidecut:"8.2",stance:53.5,setback:20,noseW:300,tailW:292,noseFlex:7,waistFlex:6,tailFlex:7,torsion:6,handling:null,flex:5.5,base:null,score:null,comment:"",type:"own"},
+  // 試乗
+  {id:101,season:"23-24試乗",brand:"ジョーンズ",model:"Mエキスパンダー",length:1540,effectiveEdge:1130,contact:940,waist:256,sidecut:"6.9",stance:null,setback:null,noseW:300,tailW:280,noseFlex:null,waistFlex:null,tailFlex:null,torsion:null,handling:null,flex:null,base:null,score:null,comment:"スタンス広い、内もも疲れる。体に向いてない",type:"demo"},
+  {id:104,season:"23-24試乗",brand:"TJ Brand",model:"クルーザー",length:1560,effectiveEdge:null,contact:null,waist:null,sidecut:null,stance:null,setback:null,noseW:null,tailW:null,noseFlex:null,waistFlex:null,tailFlex:null,torsion:null,handling:null,flex:null,base:null,score:null,comment:"ちょい固く感じる。ゲレンデで使うには少し気にして使っちゃう",type:"demo"},
+  {id:105,season:"23-24試乗",brand:"TJ Brand",model:"draft pac",length:1560,effectiveEdge:null,contact:null,waist:null,sidecut:null,stance:null,setback:null,noseW:null,tailW:null,noseFlex:null,waistFlex:null,tailFlex:null,torsion:null,handling:null,flex:null,base:null,score:null,comment:"すなお。ただ近いとか沢とかならFTCか",type:"demo"},
+  {id:106,season:"23-24試乗",brand:"TJ Brand",model:"ナポレオンフィッシュ",length:1460,effectiveEdge:null,contact:null,waist:null,sidecut:null,stance:null,setback:null,noseW:null,tailW:null,noseFlex:null,waistFlex:null,tailFlex:null,torsion:null,handling:null,flex:null,base:null,score:null,comment:"取り回しとても良い、あとは安定感のはなし",type:"demo"},
+  {id:108,season:"24-25試乗",brand:"キャピタ",model:"ナビゲーター",length:1610,effectiveEdge:null,contact:null,waist:null,sidecut:null,stance:null,setback:null,noseW:null,tailW:null,noseFlex:5,waistFlex:6,tailFlex:6,torsion:5,handling:null,flex:5.7,base:null,score:null,comment:"センター固く感じる。バイン違うと感じ方違うかも",type:"demo"},
+  {id:110,season:"24-25試乗",brand:"SALOMON",model:"HPS",length:1550,effectiveEdge:null,contact:null,waist:null,sidecut:null,stance:null,setback:null,noseW:null,tailW:null,noseFlex:5,waistFlex:5,tailFlex:5,torsion:5,handling:null,flex:null,base:null,score:null,comment:"普通",type:"demo"},
+  {id:111,season:"24-25試乗",brand:"SALOMON",model:"HPS",length:1580,effectiveEdge:null,contact:null,waist:null,sidecut:null,stance:null,setback:null,noseW:null,tailW:null,noseFlex:5,waistFlex:5,tailFlex:5,torsion:5,handling:null,flex:null,base:null,score:null,comment:"普通",type:"demo"},
+  {id:113,season:"24-25試乗",brand:"リブテック",model:"オルカ",length:1500,effectiveEdge:null,contact:null,waist:null,sidecut:null,stance:null,setback:null,noseW:null,tailW:null,noseFlex:5,waistFlex:5,tailFlex:5,torsion:5,handling:null,flex:null,base:null,score:null,comment:"ちょい短いから少し暴れるけど、取り回ししやすくてあり",type:"demo"},
+  {id:115,season:"24-25試乗",brand:"ナイデッカー",model:"メガライト",length:1580,effectiveEdge:null,contact:1060,waist:254,sidecut:"7.8",stance:null,setback:null,noseW:303,tailW:285,noseFlex:4,waistFlex:6,tailFlex:5,torsion:4,handling:null,flex:null,base:null,score:null,comment:"ちょい硬いが軽くていい、カービングモデル、FOSSIL以来のかえりがあった",type:"demo"},
+  {id:120,season:"24-25試乗",brand:"NOAH",model:"xx",length:1550,effectiveEdge:null,contact:null,waist:null,sidecut:null,stance:null,setback:null,noseW:null,tailW:null,noseFlex:4,waistFlex:5,tailFlex:4,torsion:5,handling:null,flex:null,base:null,score:6,comment:"意外と硬いがカープの人なら良いのでは？NOAHは全体的にカーブを残してる",type:"demo"},
+  {id:121,season:"24-25試乗",brand:"ライス",model:"RT7 リミテッド",length:1540,effectiveEdge:1180,contact:1140,waist:253,sidecut:"940-850",stance:null,setback:0,noseW:291,tailW:291,noseFlex:5,waistFlex:5,tailFlex:5,torsion:5,handling:null,flex:4.6,base:"キャンバー",score:7,comment:"ツインの割に面白かったが、グーフィー滑れないから、マイルドターンとかはわからん",type:"demo"},
+  {id:122,season:"24-25試乗",brand:"スノースティック",model:"wing pin",length:1590,effectiveEdge:null,contact:null,waist:null,sidecut:null,stance:null,setback:null,noseW:null,tailW:null,noseFlex:null,waistFlex:null,tailFlex:null,torsion:null,handling:null,flex:null,base:null,score:7,comment:"シャバ雪でサーフするのはオモロい。スタンスがやっぱり狭い",type:"demo"},
+  {id:123,season:"24-25試乗",brand:"NOAH",model:"arks",length:1550,effectiveEdge:null,contact:null,waist:null,sidecut:null,stance:null,setback:null,noseW:null,tailW:null,noseFlex:7,waistFlex:7,tailFlex:7,torsion:6,handling:null,flex:null,base:null,score:6,comment:"思ったより全然硬い。可変コンベックスで動かしやすいが、そこまでいるか？",type:"demo"},
+  {id:124,season:"24-25試乗",brand:"WRX",model:"MARK-CW",length:1530,effectiveEdge:null,contact:null,waist:null,sidecut:null,stance:null,setback:null,noseW:null,tailW:null,noseFlex:6,waistFlex:5,tailFlex:6,torsion:5,handling:null,flex:4.8,base:null,score:7,comment:"270もあるウエストが聞いてる。取り回しは153だからかマシだけど55とかはしんどそう",type:"demo"},
+  {id:125,season:"24-25試乗",brand:"キャピタ",model:"kazu",length:1540,effectiveEdge:null,contact:null,waist:null,sidecut:null,stance:null,setback:null,noseW:null,tailW:null,noseFlex:7,waistFlex:6,tailFlex:7,torsion:6,handling:null,flex:null,base:null,score:8,comment:"やっぱり少し硬さは感じるが、動くのがええ、多分スピードがあって乗る板",type:"demo"},
+  {id:126,season:"24-25試乗",brand:"キャピタ",model:"kazu",length:1570,effectiveEdge:null,contact:null,waist:null,sidecut:null,stance:null,setback:null,noseW:null,tailW:null,noseFlex:7,waistFlex:6,tailFlex:7,torsion:6,handling:null,flex:5.8,base:null,score:6,comment:"強くなるが、その分は気合いでなんとかなる",type:"demo"},
+  {id:131,season:"24-25試乗",brand:"バートン",model:"ホームタウンヒーロー",length:1480,effectiveEdge:1097,contact:1040,waist:244,sidecut:"6.9",stance:null,setback:-40,noseW:null,tailW:277.2,noseFlex:5,waistFlex:7,tailFlex:4,torsion:4,handling:7,flex:null,base:null,score:null,comment:"ノーズテールが硬い。真ん中が折れるから真ん中後ろから急に曲がっていく",type:"demo"},
+  {id:132,season:"25-26",brand:"キャピタ",model:"kazu",length:1540,effectiveEdge:null,contact:null,waist:null,sidecut:null,stance:null,setback:null,noseW:null,tailW:null,noseFlex:null,waistFlex:null,tailFlex:null,torsion:null,handling:null,flex:null,base:null,score:null,comment:"ネコマのアイスバーン。固く感じる。取り回しはできるが、ゲレンデは154でええ気がする",type:"demo"},
+  {id:133,season:"25-26",brand:"キャピタ",model:"kazu",length:1570,effectiveEdge:null,contact:null,waist:null,sidecut:null,stance:null,setback:null,noseW:null,tailW:null,noseFlex:null,waistFlex:null,tailFlex:null,torsion:null,handling:null,flex:null,base:null,score:null,comment:"アトラスプロつけた、ストラップがそーとー強い。横の弱さは半分ぐらい抑えられた",type:"demo"},
+  {id:134,season:"25-26",brand:"カーディフ",model:"ゴート",length:1580,effectiveEdge:null,contact:null,waist:null,sidecut:null,stance:null,setback:null,noseW:null,tailW:null,noseFlex:5,waistFlex:5,tailFlex:5,torsion:5,handling:5,flex:5,base:null,score:6,comment:"思ったより全然柔らかい。それなりに使えるが、ロームラビーンぐとこDRとかぐらい",type:"demo"},
+  {id:135,season:"25-26",brand:"カーディフ",model:"swell",length:1600,effectiveEdge:null,contact:null,waist:null,sidecut:null,stance:null,setback:null,noseW:null,tailW:null,noseFlex:7,waistFlex:6,tailFlex:6,torsion:6,handling:5,flex:5,base:null,score:7,comment:"ちょい固くなったが悪くなかった",type:"demo"},
+  {id:136,season:"25-26",brand:"キャピタ",model:"パウダーグラインダー",length:1580,effectiveEdge:null,contact:null,waist:null,sidecut:null,stance:null,setback:null,noseW:null,tailW:null,noseFlex:6,waistFlex:5,tailFlex:5,torsion:4,handling:5,flex:5,base:null,score:7,comment:"DRっぽさもありつつ、意外と足下が強くて悪くない",type:"demo"},
+];
+
+const SEASONS = [...new Set(INITIAL_BOARDS.map(b=>b.season))].sort();
+const TYPE_LABEL = {own:"所有",demo:"試乗",binding:"バインディング"};
+const TYPE_COLOR = {own:C.blue,demo:C.orange,binding:C.purple};
+const SCORE_COLOR = s => s>=8?C.green:s>=6?C.blue:s>=4?C.orange:C.red;
+
+const EMPTY_BOARD = {
+  season:"25-26",brand:"",model:"",length:null,effectiveEdge:null,contact:null,
+  waist:null,sidecut:null,stance:null,setback:null,noseW:null,tailW:null,
+  noseFlex:null,waistFlex:null,tailFlex:null,torsion:null,handling:null,flex:null,
+  base:null,score:null,comment:"",type:"own"
+};
+
+// ─── ユーティリティ ─────────────────────────────────────────────
+function ScoreBadge({score}){
+  if(score==null) return <span style={{fontSize:11,color:C.text3}}>-</span>;
+  return <span style={{background:SCORE_COLOR(score),color:"#fff",borderRadius:8,padding:"2px 7px",fontSize:12,fontWeight:700}}>{score}</span>;
+}
+
+function Toggle({on,onChange}){
+  return(
+    <div onClick={()=>onChange(!on)} style={{width:48,height:28,borderRadius:14,background:on?"#34C759":"#E5E5EA",position:"relative",cursor:"pointer",transition:"background .2s",flexShrink:0}}>
+      <div style={{width:24,height:24,borderRadius:"50%",background:"#fff",position:"absolute",top:2,left:on?22:2,transition:"left .2s",boxShadow:"0 1px 3px rgba(0,0,0,0.2)"}}/>
+    </div>
+  );
+}
+
+function FieldRow({label,value,unit="",onEdit}){
+  return(
+    <div style={{display:"flex",alignItems:"center",padding:"9px 0",borderBottom:`0.5px solid ${C.sep}`}}>
+      <span style={{fontSize:14,color:C.text2,flex:1}}>{label}</span>
+      {onEdit
+        ? <input type="number" value={value??""} onChange={e=>onEdit(e.target.value===""?null:Number(e.target.value))}
+            style={{width:90,textAlign:"right",border:"none",outline:"none",fontSize:14,color:C.blue,fontFamily:C.font,background:"transparent"}}
+            placeholder="未入力"/>
+        : <span style={{fontSize:14,color:value!=null?C.text:C.text3}}>{value!=null?`${value}${unit}`:"未入力"}</span>
+      }
+    </div>
+  );
+}
+
+// ─── レーダーチャート（SVG）───────────────────────────────────────
+function Radar({boards}){
+  if(!boards.length) return null;
+  const axes=["ノーズ硬さ","ウエスト硬さ","テール硬さ","トーション","取り回し"];
+  const keys=["noseFlex","waistFlex","tailFlex","torsion","handling"];
+  const N=axes.length, R=80, cx=110, cy=105;
+  const angle=i=>((i/N)*2*Math.PI)-Math.PI/2;
+  const pt=(val,r)=>({x:cx+r*Math.cos(angle(val)),y:cy+r*Math.sin(angle(val))});
+  const gridR=[2,4,6,8,10].map(v=>v/10*R);
+  const colors=[C.blue,C.orange,C.green,C.purple,C.pink];
+  const hasData=b=>keys.some(k=>b[k]!=null);
+  return(
+    <svg viewBox={`0 0 220 210`} style={{width:"100%",maxWidth:260}}>
+      {gridR.map((r,i)=>(
+        <polygon key={i} points={Array.from({length:N},(_,j)=>`${pt(j,r).x},${pt(j,r).y}`).join(" ")}
+          fill="none" stroke={C.sep} strokeWidth={1}/>
+      ))}
+      {Array.from({length:N},(_,i)=>(
+        <line key={i} x1={cx} y1={cy} x2={pt(i,R).x} y2={pt(i,R).y} stroke={C.sep} strokeWidth={1}/>
+      ))}
+      {boards.map((b,bi)=>{
+        if(!hasData(b)) return null;
+        const pts=keys.map((k,i)=>{const v=(b[k]??0)/10*R;return pt(i,v);});
+        return(
+          <g key={bi}>
+            <polygon points={pts.map(p=>`${p.x},${p.y}`).join(" ")}
+              fill={colors[bi%colors.length]+"33"} stroke={colors[bi%colors.length]} strokeWidth={2}/>
+            {pts.map((p,i)=><circle key={i} cx={p.x} cy={p.y} r={3} fill={colors[bi%colors.length]}/>)}
+          </g>
+        );
+      })}
+      {axes.map((a,i)=>{
+        const p=pt(i,R+14);
+        return <text key={i} x={p.x} y={p.y} textAnchor="middle" dominantBaseline="central" fontSize={9} fill={C.text2}>{a}</text>;
+      })}
+    </svg>
+  );
+}
+
+// ─── バーチャート（点数比較）────────────────────────────────────
+function ScoreBar({boards}){
+  const scored=boards.filter(b=>b.score!=null).sort((a,b)=>b.score-a.score);
+  if(!scored.length) return <div style={{color:C.text3,fontSize:13,padding:16}}>点数データなし</div>;
+  return(
+    <div style={{padding:"4px 0"}}>
+      {scored.map(b=>(
+        <div key={b.id} style={{display:"flex",alignItems:"center",gap:8,marginBottom:10}}>
+          <div style={{width:120,fontSize:12,color:C.text,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",flexShrink:0}}>
+            <span style={{color:C.text2}}>{b.brand.slice(0,8)} </span>{b.model}
+          </div>
+          <div style={{flex:1,height:18,background:C.fill,...r10,overflow:"hidden"}}>
+            <div style={{height:"100%",width:`${b.score*10}%`,background:SCORE_COLOR(b.score),...r10,transition:"width .3s"}}/>
+          </div>
+          <ScoreBadge score={b.score}/>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// ─── スペック比較テーブル ───────────────────────────────────────
+function SpecTable({boards}){
+  const rows=[
+    {label:"長さ(mm)",key:"length",unit:""},
+    {label:"有効エッジ(mm)",key:"effectiveEdge",unit:""},
+    {label:"接雪長(mm)",key:"contact",unit:""},
+    {label:"ウエスト幅(mm)",key:"waist",unit:""},
+    {label:"サイドカーブ(m)",key:"sidecut",unit:""},
+    {label:"スタンス(cm)",key:"stance",unit:""},
+    {label:"セットバック(mm)",key:"setback",unit:""},
+    {label:"ノーズ幅(mm)",key:"noseW",unit:""},
+    {label:"テール幅(mm)",key:"tailW",unit:""},
+    {label:"ノーズ硬さ(/10)",key:"noseFlex",unit:""},
+    {label:"ウエスト硬さ(/10)",key:"waistFlex",unit:""},
+    {label:"テール硬さ(/10)",key:"tailFlex",unit:""},
+    {label:"トーション(/10)",key:"torsion",unit:""},
+    {label:"ボトム形状",key:"base",unit:""},
+    {label:"点数",key:"score",unit:""},
+  ];
+  const colors=[C.blue,C.orange,C.green,C.purple,C.pink];
+  return(
+    <div style={{overflowX:"auto"}}>
+      <table style={{borderCollapse:"collapse",width:"100%",fontSize:12}}>
+        <thead>
+          <tr>
+            <th style={{textAlign:"left",padding:"6px 8px",color:C.text2,fontWeight:500,position:"sticky",left:0,background:C.card,zIndex:1}}>項目</th>
+            {boards.map((b,i)=>(
+              <th key={b.id} style={{textAlign:"center",padding:"6px 8px",color:colors[i%colors.length],fontWeight:600,minWidth:80}}>
+                {b.brand.slice(0,6)}<br/>{b.model.slice(0,8)}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map(row=>(
+            <tr key={row.key} style={{borderTop:`0.5px solid ${C.sep}`}}>
+              <td style={{padding:"7px 8px",color:C.text2,position:"sticky",left:0,background:C.card}}>{row.label}</td>
+              {boards.map((b,i)=>(
+                <td key={b.id} style={{textAlign:"center",padding:"7px 8px",color:b[row.key]!=null?C.text:C.text3}}>
+                  {b[row.key]!=null?`${b[row.key]}${row.unit}`:"—"}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+// ─── AI自動調査 ─────────────────────────────────────────────────
+async function fetchSpecs(brand, model, length) {
+  const prompt = `スノーボード「${brand} ${model} ${length}mm」の公式スペックを調べてください。
+以下のJSON形式のみで回答してください（わからない項目はnull）：
+{"effectiveEdge":数値,"contact":数値または null,"waist":数値,"sidecut":"文字列","stance":数値またはnull,"setback":数値,"noseW":数値または null,"tailW":数値または null,"noseFlex":1-10の数値または null,"waistFlex":1-10の数値または null,"tailFlex":1-10の数値または null,"torsion":1-10の数値または null,"base":"キャンバー/ロッカー/フラット/ダブルキャンバー等または null","notes":"見つかった情報の補足"}
+フレックスは10段階で推測してください。JSONのみ出力し、前後の説明文は不要。`;
+  const res = await fetch("https://api.anthropic.com/v1/messages",{
+    method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({
+      model:"claude-sonnet-4-20250514",max_tokens:600,
+      tools:[{type:"web_search_20250305",name:"web_search"}],
+      messages:[{role:"user",content:prompt}]
+    })
+  });
+  const d = await res.json();
+  if(d.error) throw new Error(d.error.message);
+  const text = d.content.filter(b=>b.type==="text").map(b=>b.text).join("");
+  const match = text.match(/\{[\s\S]*\}/);
+  if(!match) throw new Error("スペックデータを解析できませんでした");
+  return JSON.parse(match[0]);
+}
+
+// ─── メインアプリ ────────────────────────────────────────────────
+export default function App() {
+  const [boards, setBoards] = useState(INITIAL_BOARDS);
+  const [screen, setScreen] = useState("list"); // list|detail|edit|new|compare|ranking
+  const [selectedId, setSelectedId] = useState(null);
+  const [compareIds, setCompareIds] = useState([]);
+  const [editBoard, setEditBoard] = useState(null);
+  const [filterSeason, setFilterSeason] = useState("all");
+  const [filterType, setFilterType] = useState("all");
+  const [searching, setSearching] = useState(false);
+  const [searchMsg, setSearchMsg] = useState("");
+  const [searchResult, setSearchResult] = useState(null);
+  const [rankSort, setRankSort] = useState("score");
+  const [compareTab, setCompareTab] = useState("radar");
+  const bottomRef = useRef(null);
+
+  useEffect(()=>{
+    try {
+      const saved = window.storage && window.storage.get ? null : null;
+    } catch(e) {}
+  },[]);
+
+  // 永続化
+  useEffect(()=>{
+    if(typeof window.storage!=="undefined"){
+      window.storage.set("snowboard_boards_v1", JSON.stringify(boards)).catch(()=>{});
+    }
+  },[boards]);
+
+  useEffect(()=>{
+    if(typeof window.storage!=="undefined"){
+      window.storage.get("snowboard_boards_v1").then(r=>{
+        if(r) setBoards(JSON.parse(r.value));
+      }).catch(()=>{});
+    }
+  },[]);
+
+  const selected = boards.find(b=>b.id===selectedId);
+  const filtered = boards.filter(b=>{
+    if(filterSeason!=="all"&&b.season!==filterSeason) return false;
+    if(filterType!=="all"&&b.type!==filterType) return false;
+    return true;
+  });
+  const compareBoards = compareIds.map(id=>boards.find(b=>b.id===id)).filter(Boolean);
+
+  function openDetail(id){setSelectedId(id);setScreen("detail");}
+  function openEdit(board){setEditBoard({...board});setScreen("edit");}
+  function openNew(){setEditBoard({...EMPTY_BOARD,id:Date.now()});setSearchResult(null);setSearchMsg("");setScreen("new");}
+
+  function saveEdit(){
+    setBoards(prev=>{
+      const idx=prev.findIndex(b=>b.id===editBoard.id);
+      if(idx>=0){const n=[...prev];n[idx]=editBoard;return n;}
+      return [...prev,editBoard];
+    });
+    setScreen("list");
+  }
+
+  function deleteBoard(id){
+    setBoards(prev=>prev.filter(b=>b.id!==id));
+    setCompareIds(prev=>prev.filter(i=>i!==id));
+    setScreen("list");
+  }
+
+  function toggleCompare(id){
+    setCompareIds(prev=>prev.includes(id)?prev.filter(i=>i!==id):prev.length<5?[...prev,id]:prev);
+  }
+
+  async function runSearch(){
+    if(!editBoard.brand||!editBoard.model){setSearchMsg("ブランドとモデルを入力してください");return;}
+    setSearching(true);setSearchMsg("ウェブでスペックを調査中…");setSearchResult(null);
+    try{
+      const specs=await fetchSpecs(editBoard.brand,editBoard.model,editBoard.length);
+      setSearchResult(specs);
+      setSearchMsg(`調査完了${specs.notes?`：${specs.notes}`:""}`);
+    }catch(e){setSearchMsg(`調査失敗：${e.message}`);}
+    finally{setSearching(false);}
+  }
+
+  function applySearch(){
+    if(!searchResult) return;
+    const{notes,...rest}=searchResult;
+    setEditBoard(prev=>({...prev,...Object.fromEntries(Object.entries(rest).filter(([,v])=>v!=null))}));
+    setSearchResult(null);setSearchMsg("スペックを適用しました");
+  }
+
+  const rankBoards = [...boards]
+    .filter(b=>b.type!=="binding")
+    .sort((a,b)=>{
+      if(rankSort==="score") return (b.score??-1)-(a.score??-1);
+      if(rankSort==="noseFlex") return (b.noseFlex??-1)-(a.noseFlex??-1);
+      if(rankSort==="waist") return (b.waist??-1)-(a.waist??-1);
+      return 0;
+    });
+
+  // 共通スタイル
+  const navBar = (title,back,extra) => (
+    <div style={{position:"sticky",top:0,zIndex:10,background:"rgba(242,242,247,0.94)",backdropFilter:"blur(12px)",borderBottom:`0.5px solid ${C.sep}`,padding:"12px 16px",display:"flex",alignItems:"center",gap:8}}>
+      {back&&<button onClick={back} style={{background:"none",border:"none",color:C.blue,fontSize:16,cursor:"pointer",fontFamily:C.font,fontWeight:500,padding:"0 8px 0 0"}}>{back===true?"‹ 戻る":back}</button>}
+      <span style={{fontSize:17,fontWeight:700,flex:1}}>{title}</span>
+      {extra}
+    </div>
+  );
+
+  // ─── 一覧 ─────────────────────────────────────────────────────
+  if(screen==="list") return(
+    <div style={{fontFamily:C.font,background:C.bg,minHeight:"100vh"}}>
+      {navBar("スノーボード記録",false,
+        <div style={{display:"flex",gap:6}}>
+          <button onClick={()=>setScreen("ranking")} style={{background:C.fill,...r10,border:"none",padding:"6px 12px",fontSize:13,color:C.text,cursor:"pointer",fontFamily:C.font}}>ランキング</button>
+          {compareIds.length>1&&<button onClick={()=>setScreen("compare")} style={{background:C.blue,color:"#fff",...r10,border:"none",padding:"6px 12px",fontSize:13,cursor:"pointer",fontFamily:C.font,fontWeight:600}}>比較({compareIds.length})</button>}
+          <button onClick={openNew} style={{background:C.blue,color:"#fff",...r10,border:"none",padding:"6px 12px",fontSize:13,cursor:"pointer",fontFamily:C.font,fontWeight:600}}>＋追加</button>
+        </div>
+      )}
+      <div style={{padding:"12px 16px 32px"}}>
+        {/* フィルター */}
+        <div style={{display:"flex",gap:6,overflowX:"auto",paddingBottom:8,marginBottom:4}}>
+          {["all",...SEASONS].map(s=>(
+            <button key={s} onClick={()=>setFilterSeason(s)} style={{background:filterSeason===s?C.blue:C.fill,color:filterSeason===s?"#fff":C.text,...r10,border:"none",padding:"6px 12px",fontSize:12,cursor:"pointer",fontFamily:C.font,whiteSpace:"nowrap",flexShrink:0,fontWeight:filterSeason===s?600:400}}>
+              {s==="all"?"全シーズン":s}
+            </button>
+          ))}
+        </div>
+        <div style={{display:"flex",gap:6,marginBottom:12}}>
+          {[["all","全種別"],["own","所有"],["demo","試乗"],["binding","バインディング"]].map(([v,l])=>(
+            <button key={v} onClick={()=>setFilterType(v)} style={{background:filterType===v?C.text:C.fill,color:filterType===v?"#fff":C.text,...r10,border:"none",padding:"5px 10px",fontSize:11,cursor:"pointer",fontFamily:C.font,whiteSpace:"nowrap",flexShrink:0}}>
+              {l}
+            </button>
+          ))}
+        </div>
+        {compareIds.length>0&&(
+          <div style={{background:C.blue+"18",...r14,border:`1px solid ${C.blue}44`,padding:"10px 14px",marginBottom:12,display:"flex",alignItems:"center",justifyContent:"space-between"}}>
+            <span style={{fontSize:13,color:C.blue,fontWeight:600}}>比較選択中 {compareIds.length}枚</span>
+            <div style={{display:"flex",gap:8}}>
+              {compareIds.length>1&&<button onClick={()=>setScreen("compare")} style={{background:C.blue,color:"#fff",...r10,border:"none",padding:"5px 12px",fontSize:12,cursor:"pointer",fontFamily:C.font,fontWeight:600}}>比較する</button>}
+              <button onClick={()=>setCompareIds([])} style={{background:C.fill,...r10,border:"none",padding:"5px 10px",fontSize:12,cursor:"pointer",fontFamily:C.font}}>クリア</button>
+            </div>
+          </div>
+        )}
+        {/* ボードリスト */}
+        <div style={{background:C.card,...r14,overflow:"hidden",boxShadow:shadow}}>
+          {filtered.length===0&&<div style={{padding:32,textAlign:"center",color:C.text2,fontSize:14}}>データなし</div>}
+          {filtered.map((b,i)=>(
+            <div key={b.id} style={{display:"flex",alignItems:"center",padding:"12px 16px",borderBottom:i<filtered.length-1?`0.5px solid ${C.sep}`:"none",gap:10}}>
+              <input type="checkbox" checked={compareIds.includes(b.id)} onChange={()=>toggleCompare(b.id)}
+                style={{width:18,height:18,cursor:"pointer",accentColor:C.blue,flexShrink:0}}/>
+              <div style={{flex:1,cursor:"pointer"}} onClick={()=>openDetail(b.id)}>
+                <div style={{display:"flex",alignItems:"center",gap:6,marginBottom:2}}>
+                  <span style={{fontSize:11,background:TYPE_COLOR[b.type]+"22",color:TYPE_COLOR[b.type],borderRadius:6,padding:"1px 6px"}}>{TYPE_LABEL[b.type]}</span>
+                  <span style={{fontSize:11,color:C.text2}}>{b.season}</span>
+                </div>
+                <div style={{fontSize:15,fontWeight:500,color:C.text}}>
+                  <span style={{color:C.text2,marginRight:4,fontSize:13}}>{b.brand}</span>{b.model}
+                  {b.length&&<span style={{color:C.text3,fontSize:12,marginLeft:6}}>{b.length}</span>}
+                </div>
+                {b.comment&&<div style={{fontSize:12,color:C.text2,marginTop:2,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",maxWidth:220}}>{b.comment}</div>}
+              </div>
+              <ScoreBadge score={b.score}/>
+              <span style={{color:C.text3,fontSize:18}}>›</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+
+  // ─── 詳細 ─────────────────────────────────────────────────────
+  if(screen==="detail"&&selected) return(
+    <div style={{fontFamily:C.font,background:C.bg,minHeight:"100vh"}}>
+      {navBar(`${selected.brand} ${selected.model}`,()=>setScreen("list"),
+        <button onClick={()=>openEdit(selected)} style={{background:C.fill,...r10,border:"none",padding:"6px 14px",fontSize:14,cursor:"pointer",fontFamily:C.font,color:C.blue,fontWeight:600}}>編集</button>
+      )}
+      <div style={{padding:"16px 16px 40px"}}>
+        {/* ヘッダーカード */}
+        <div style={{background:C.card,...r14,padding:"16px",marginBottom:12,boxShadow:shadow}}>
+          <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:8}}>
+            <span style={{fontSize:12,background:TYPE_COLOR[selected.type]+"22",color:TYPE_COLOR[selected.type],borderRadius:6,padding:"2px 8px"}}>{TYPE_LABEL[selected.type]}</span>
+            <span style={{fontSize:12,color:C.text2}}>{selected.season}</span>
+            <div style={{marginLeft:"auto"}}><ScoreBadge score={selected.score}/></div>
+          </div>
+          <div style={{fontSize:24,fontWeight:700,color:C.text}}>{selected.model}</div>
+          <div style={{fontSize:15,color:C.text2,marginTop:2}}>{selected.brand}</div>
+          {selected.length&&<div style={{fontSize:20,color:C.blue,fontWeight:600,marginTop:4}}>{selected.length} <span style={{fontSize:14,color:C.text2,fontWeight:400}}>mm</span></div>}
+          {selected.comment&&(
+            <div style={{marginTop:12,padding:"10px 12px",background:C.fill,borderRadius:10,fontSize:14,color:C.text,lineHeight:1.6}}>
+              {selected.comment}
+            </div>
+          )}
+        </div>
+
+        {/* レーダー */}
+        {(selected.noseFlex||selected.waistFlex||selected.tailFlex)&&(
+          <div style={{background:C.card,...r14,padding:"16px",marginBottom:12,boxShadow:shadow}}>
+            <div style={{fontSize:14,fontWeight:600,marginBottom:8}}>フレックス特性</div>
+            <div style={{display:"flex",justifyContent:"center"}}><Radar boards={[selected]}/></div>
+            <div style={{display:"flex",gap:16,justifyContent:"center",flexWrap:"wrap",marginTop:4}}>
+              {[["ノーズ",selected.noseFlex],["ウエスト",selected.waistFlex],["テール",selected.tailFlex],["トーション",selected.torsion],["取回し",selected.handling]].map(([l,v])=>v!=null&&(
+                <div key={l} style={{textAlign:"center"}}>
+                  <div style={{fontSize:18,fontWeight:700,color:C.blue}}>{v}</div>
+                  <div style={{fontSize:10,color:C.text2}}>{l}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* スペック */}
+        <div style={{background:C.card,...r14,padding:"16px",marginBottom:12,boxShadow:shadow}}>
+          <div style={{fontSize:14,fontWeight:600,marginBottom:4}}>スペック</div>
+          {[
+            ["有効エッジ",selected.effectiveEdge,"mm"],["接雪長",selected.contact,"mm"],
+            ["ウエスト幅",selected.waist,"mm"],["サイドカーブ",selected.sidecut,"m"],
+            ["推奨スタンス",selected.stance,"cm"],["セットバック",selected.setback,"mm"],
+            ["ノーズ幅",selected.noseW,"mm"],["テール幅",selected.tailW,"mm"],
+            ["ボトム形状",selected.base,""],
+          ].map(([label,val,unit])=>(
+            <div key={label} style={{display:"flex",padding:"8px 0",borderBottom:`0.5px solid ${C.sep}`}}>
+              <span style={{fontSize:14,color:C.text2,flex:1}}>{label}</span>
+              <span style={{fontSize:14,color:val!=null?C.text:C.text3}}>{val!=null?`${val}${unit}`:"未入力"}</span>
+            </div>
+          ))}
+        </div>
+
+        <div style={{display:"flex",gap:10}}>
+          <button onClick={()=>{toggleCompare(selected.id);setScreen("list");}} style={{flex:1,background:compareIds.includes(selected.id)?C.blue:C.fill,...r14,border:"none",padding:"13px",fontSize:14,cursor:"pointer",fontFamily:C.font,color:compareIds.includes(selected.id)?"#fff":C.text,fontWeight:600}}>
+            {compareIds.includes(selected.id)?"✓ 比較から外す":"比較に追加"}
+          </button>
+          <button onClick={()=>{if(window.confirm("削除しますか？"))deleteBoard(selected.id);}} style={{background:C.red+"18",color:C.red,...r14,border:"none",padding:"13px",fontSize:14,cursor:"pointer",fontFamily:C.font,fontWeight:500}}>削除</button>
+        </div>
+      </div>
+    </div>
+  );
+
+  // ─── 編集/新規 ────────────────────────────────────────────────
+  if((screen==="edit"||screen==="new")&&editBoard) return(
+    <div style={{fontFamily:C.font,background:C.bg,minHeight:"100vh"}}>
+      {navBar(screen==="new"?"新規追加":"編集",()=>setScreen(screen==="new"?"list":"detail"),
+        <button onClick={saveEdit} style={{background:C.blue,color:"#fff",...r10,border:"none",padding:"6px 16px",fontSize:14,cursor:"pointer",fontFamily:C.font,fontWeight:600}}>保存</button>
+      )}
+      <div style={{padding:"16px 16px 60px"}}>
+        {/* 基本情報 */}
+        <div style={{fontSize:11,color:C.text2,textTransform:"uppercase",letterSpacing:".04em",marginBottom:8,marginLeft:4}}>基本情報</div>
+        <div style={{background:C.card,...r14,overflow:"hidden",boxShadow:shadow,marginBottom:16}}>
+          {[["ブランド","brand",false],["モデル","model",false],["シーズン","season",false]].map(([label,key,isNum])=>(
+            <div key={key} style={{display:"flex",alignItems:"center",padding:"11px 16px",borderBottom:`0.5px solid ${C.sep}`}}>
+              <span style={{fontSize:14,color:C.text2,minWidth:80}}>{label}</span>
+              <input value={editBoard[key]??""} onChange={e=>setEditBoard(p=>({...p,[key]:e.target.value}))} type={isNum?"number":"text"}
+                style={{flex:1,border:"none",outline:"none",fontSize:14,color:C.text,fontFamily:C.font,textAlign:"right",background:"transparent"}}
+                placeholder="入力してください"/>
+            </div>
+          ))}
+          <div style={{display:"flex",alignItems:"center",padding:"11px 16px",borderBottom:`0.5px solid ${C.sep}`}}>
+            <span style={{fontSize:14,color:C.text2,minWidth:80}}>長さ(mm)</span>
+            <input type="number" value={editBoard.length??""} onChange={e=>setEditBoard(p=>({...p,length:e.target.value?Number(e.target.value):null}))}
+              style={{flex:1,border:"none",outline:"none",fontSize:14,color:C.text,fontFamily:C.font,textAlign:"right",background:"transparent"}} placeholder="例: 1540"/>
+          </div>
+          <div style={{display:"flex",alignItems:"center",padding:"11px 16px",borderBottom:`0.5px solid ${C.sep}`}}>
+            <span style={{fontSize:14,color:C.text2,minWidth:80}}>種別</span>
+            <div style={{display:"flex",gap:6,marginLeft:"auto"}}>
+              {[["own","所有"],["demo","試乗"],["binding","バインディング"]].map(([v,l])=>(
+                <button key={v} onClick={()=>setEditBoard(p=>({...p,type:v}))} style={{background:editBoard.type===v?C.blue:C.fill,color:editBoard.type===v?"#fff":C.text,border:"none",...r10,padding:"5px 10px",fontSize:12,cursor:"pointer",fontFamily:C.font}}>
+                  {l}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div style={{display:"flex",alignItems:"center",padding:"11px 16px"}}>
+            <span style={{fontSize:14,color:C.text2,minWidth:80}}>点数</span>
+            <div style={{display:"flex",gap:4,marginLeft:"auto",flexWrap:"wrap",justifyContent:"flex-end"}}>
+              {[null,1,2,3,4,5,6,7,8,9,10].map(n=>(
+                <button key={n??'x'} onClick={()=>setEditBoard(p=>({...p,score:n}))} style={{background:editBoard.score===n?(n?SCORE_COLOR(n):C.text3):C.fill,color:editBoard.score===n?"#fff":C.text,border:"none",borderRadius:8,width:26,height:26,fontSize:12,cursor:"pointer",fontFamily:C.font,fontWeight:600}}>
+                  {n??"-"}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* AI調査 */}
+        <div style={{fontSize:11,color:C.text2,textTransform:"uppercase",letterSpacing:".04em",marginBottom:8,marginLeft:4}}>スペック自動調査</div>
+        <div style={{background:C.card,...r14,padding:"14px 16px",marginBottom:16,boxShadow:shadow}}>
+          <div style={{fontSize:13,color:C.text2,marginBottom:10,lineHeight:1.5}}>ブランド・モデルを入力後、AIがウェブでスペックを調査します。</div>
+          <button onClick={runSearch} disabled={searching} style={{width:"100%",background:searching?C.fill:C.green,color:searching?C.text2:"#fff",border:"none",...r10,padding:"11px",fontSize:14,cursor:searching?"default":"pointer",fontFamily:C.font,fontWeight:600,transition:"all .2s"}}>
+            {searching?"調査中…":"🔍 スペックを自動調査"}
+          </button>
+          {searchMsg&&<div style={{fontSize:12,color:C.text2,marginTop:8,lineHeight:1.5}}>{searchMsg}</div>}
+          {searchResult&&(
+            <div style={{marginTop:10,padding:"10px 12px",background:C.green+"18",borderRadius:10,border:`1px solid ${C.green}44`}}>
+              <div style={{fontSize:12,color:C.green,fontWeight:600,marginBottom:4}}>調査結果</div>
+              <div style={{fontSize:11,color:C.text2,fontFamily:"monospace",whiteSpace:"pre-wrap"}}>{JSON.stringify(searchResult,null,2)}</div>
+              <button onClick={applySearch} style={{marginTop:8,background:C.green,color:"#fff",border:"none",...r10,padding:"8px 16px",fontSize:13,cursor:"pointer",fontFamily:C.font,fontWeight:600,width:"100%"}}>
+                このスペックを適用
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* スペック入力 */}
+        <div style={{fontSize:11,color:C.text2,textTransform:"uppercase",letterSpacing:".04em",marginBottom:8,marginLeft:4}}>スペック（手動入力も可）</div>
+        <div style={{background:C.card,...r14,padding:"4px 16px",marginBottom:16,boxShadow:shadow}}>
+          {[["有効エッジ(mm)","effectiveEdge"],["接雪長(mm)","contact"],["ウエスト幅(mm)","waist"],["セットバック(mm)","setback"],["ノーズ幅(mm)","noseW"],["テール幅(mm)","tailW"]].map(([label,key])=>(
+            <FieldRow key={key} label={label} value={editBoard[key]} onEdit={v=>setEditBoard(p=>({...p,[key]:v}))}/>
+          ))}
+          <div style={{display:"flex",alignItems:"center",padding:"9px 0",borderBottom:`0.5px solid ${C.sep}`}}>
+            <span style={{fontSize:14,color:C.text2,flex:1}}>サイドカーブ(m)</span>
+            <input value={editBoard.sidecut??""} onChange={e=>setEditBoard(p=>({...p,sidecut:e.target.value||null}))}
+              style={{width:100,textAlign:"right",border:"none",outline:"none",fontSize:14,color:C.blue,fontFamily:C.font,background:"transparent"}} placeholder="未入力"/>
+          </div>
+          <div style={{display:"flex",alignItems:"center",padding:"9px 0",borderBottom:`0.5px solid ${C.sep}`}}>
+            <span style={{fontSize:14,color:C.text2,flex:1}}>ボトム形状</span>
+            <input value={editBoard.base??""} onChange={e=>setEditBoard(p=>({...p,base:e.target.value||null}))}
+              style={{width:100,textAlign:"right",border:"none",outline:"none",fontSize:14,color:C.blue,fontFamily:C.font,background:"transparent"}} placeholder="未入力"/>
+          </div>
+        </div>
+
+        {/* フレックス入力 */}
+        <div style={{fontSize:11,color:C.text2,textTransform:"uppercase",letterSpacing:".04em",marginBottom:8,marginLeft:4}}>フレックス特性（1-10）</div>
+        <div style={{background:C.card,...r14,padding:"14px 16px",marginBottom:16,boxShadow:shadow}}>
+          {[["ノーズ硬さ","noseFlex"],["ウエスト硬さ","waistFlex"],["テール硬さ","tailFlex"],["トーション","torsion"],["取り回し","handling"]].map(([label,key])=>(
+            <div key={key} style={{marginBottom:12}}>
+              <div style={{display:"flex",justifyContent:"space-between",marginBottom:4}}>
+                <span style={{fontSize:13,color:C.text2}}>{label}</span>
+                <span style={{fontSize:13,color:C.blue,fontWeight:600}}>{editBoard[key]??"-"}</span>
+              </div>
+              <div style={{display:"flex",gap:4}}>
+                {[null,1,2,3,4,5,6,7,8,9,10].map(n=>(
+                  <button key={n??'x'} onClick={()=>setEditBoard(p=>({...p,[key]:n}))} style={{flex:1,height:28,background:editBoard[key]===n?C.blue:C.fill,color:editBoard[key]===n?"#fff":C.text2,border:"none",borderRadius:6,fontSize:10,cursor:"pointer",fontFamily:C.font}}>
+                    {n??"-"}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* 所感 */}
+        <div style={{fontSize:11,color:C.text2,textTransform:"uppercase",letterSpacing:".04em",marginBottom:8,marginLeft:4}}>所感・コメント</div>
+        <div style={{background:C.card,...r14,padding:"14px 16px",marginBottom:16,boxShadow:shadow}}>
+          <textarea value={editBoard.comment??""} onChange={e=>setEditBoard(p=>({...p,comment:e.target.value}))} rows={5}
+            placeholder="乗った感想・特徴・気になった点など"
+            style={{width:"100%",border:"none",outline:"none",fontSize:14,color:C.text,fontFamily:C.font,lineHeight:1.7,resize:"none",background:"transparent"}}/>
+        </div>
+
+        <button onClick={saveEdit} style={{width:"100%",background:C.blue,color:"#fff",...r14,border:"none",padding:"15px",fontSize:16,cursor:"pointer",fontFamily:C.font,fontWeight:700}}>
+          保存する
+        </button>
+      </div>
+    </div>
+  );
+
+  // ─── 比較 ─────────────────────────────────────────────────────
+  if(screen==="compare") return(
+    <div style={{fontFamily:C.font,background:C.bg,minHeight:"100vh"}}>
+      {navBar(`比較 (${compareBoards.length}枚)`,()=>setScreen("list"))}
+      <div style={{padding:"16px 16px 40px"}}>
+        {/* 選択中の板 */}
+        <div style={{display:"flex",gap:6,overflowX:"auto",paddingBottom:8,marginBottom:12}}>
+          {compareBoards.map((b,i)=>{
+            const colors=[C.blue,C.orange,C.green,C.purple,C.pink];
+            return(
+              <div key={b.id} style={{background:colors[i%colors.length]+"18",border:`1.5px solid ${colors[i%colors.length]}44`,borderRadius:10,padding:"6px 10px",flexShrink:0,minWidth:80,textAlign:"center"}}>
+                <div style={{fontSize:10,color:colors[i%colors.length],fontWeight:700}}>{b.brand.slice(0,8)}</div>
+                <div style={{fontSize:12,color:C.text,fontWeight:600}}>{b.model.slice(0,8)}</div>
+                {b.length&&<div style={{fontSize:10,color:C.text2}}>{b.length}</div>}
+              </div>
+            );
+          })}
+        </div>
+        {/* タブ */}
+        <div style={{display:"flex",background:C.fill,padding:2,borderRadius:10,marginBottom:14}}>
+          {[["radar","レーダー"],["score","点数比較"],["spec","スペック表"]].map(([v,l])=>(
+            <button key={v} onClick={()=>setCompareTab(v)} style={{flex:1,padding:"8px 0",border:"none",borderRadius:8,background:compareTab===v?C.card:"transparent",color:compareTab===v?C.text:C.text2,fontSize:13,cursor:"pointer",fontFamily:C.font,fontWeight:compareTab===v?600:400,boxShadow:compareTab===v?shadow:"none",transition:"all .15s"}}>
+              {l}
+            </button>
+          ))}
+        </div>
+        <div style={{background:C.card,...r14,padding:"16px",boxShadow:shadow}}>
+          {compareTab==="radar"&&(
+            <>
+              <div style={{fontSize:13,color:C.text2,marginBottom:8}}>フレックス特性レーダー</div>
+              <div style={{display:"flex",justifyContent:"center"}}><Radar boards={compareBoards}/></div>
+              <div style={{display:"flex",flexWrap:"wrap",gap:8,marginTop:8,justifyContent:"center"}}>
+                {compareBoards.map((b,i)=>{
+                  const cols=[C.blue,C.orange,C.green,C.purple,C.pink];
+                  return <div key={b.id} style={{display:"flex",alignItems:"center",gap:4,fontSize:11}}><span style={{width:10,height:10,borderRadius:"50%",background:cols[i%cols.length],display:"inline-block"}}/>{b.brand} {b.model}</div>;
+                })}
+              </div>
+            </>
+          )}
+          {compareTab==="score"&&<ScoreBar boards={compareBoards}/>}
+          {compareTab==="spec"&&<SpecTable boards={compareBoards}/>}
+        </div>
+      </div>
+    </div>
+  );
+
+  // ─── ランキング ───────────────────────────────────────────────
+  if(screen==="ranking") return(
+    <div style={{fontFamily:C.font,background:C.bg,minHeight:"100vh"}}>
+      {navBar("ランキング",()=>setScreen("list"))}
+      <div style={{padding:"16px 16px 40px"}}>
+        <div style={{display:"flex",background:C.fill,padding:2,borderRadius:10,marginBottom:14}}>
+          {[["score","点数順"],["noseFlex","ノーズ硬さ順"],["waist","ウエスト幅順"]].map(([v,l])=>(
+            <button key={v} onClick={()=>setRankSort(v)} style={{flex:1,padding:"8px 0",border:"none",borderRadius:8,background:rankSort===v?C.card:"transparent",color:rankSort===v?C.text:C.text2,fontSize:13,cursor:"pointer",fontFamily:C.font,fontWeight:rankSort===v?600:400,boxShadow:rankSort===v?shadow:"none",transition:"all .15s"}}>
+              {l}
+            </button>
+          ))}
+        </div>
+        <div style={{background:C.card,...r14,overflow:"hidden",boxShadow:shadow}}>
+          {rankBoards.filter(b=>b[rankSort]!=null).map((b,i)=>(
+            <div key={b.id} onClick={()=>openDetail(b.id)} style={{display:"flex",alignItems:"center",padding:"12px 16px",borderBottom:`0.5px solid ${C.sep}`,cursor:"pointer",gap:10}}>
+              <div style={{width:28,height:28,borderRadius:"50%",background:i<3?[C.yellow,C.text3,"#CD7F32"][i]:C.fill,display:"flex",alignItems:"center",justifyContent:"center",fontSize:13,fontWeight:700,color:i<3?"#fff":C.text2,flexShrink:0}}>
+                {i+1}
+              </div>
+              <div style={{flex:1,minWidth:0}}>
+                <div style={{fontSize:14,fontWeight:500,color:C.text,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>
+                  <span style={{color:C.text2,fontSize:12,marginRight:4}}>{b.brand}</span>{b.model}
+                </div>
+                <div style={{fontSize:11,color:C.text2}}>{b.season} · {b.length??"-"}mm</div>
+              </div>
+              <div style={{textAlign:"right",flexShrink:0}}>
+                <div style={{fontSize:20,fontWeight:700,color:rankSort==="score"?SCORE_COLOR(b.score):C.blue}}>{b[rankSort]}</div>
+                <div style={{fontSize:9,color:C.text3}}>{rankSort==="score"?"/10":rankSort==="noseFlex"?"/10":"mm"}</div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+
+  return null;
+}
